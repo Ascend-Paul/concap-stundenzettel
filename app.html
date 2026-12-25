@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concap Stundenzettel</title>
+<!-- Version 5, installierbar über Edge -->
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#173a5e">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173a5e'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M16 10v6l4 3' fill='none' stroke='%23ffcf33' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--ink:#14202b;--soft:#55636f;--line:#cfd6dc;--navy:#173a5e;--desk:#e9edf0;--run:#ffcf33;--red:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 18px;border:1px solid #9aa7b2;border-radius:6px;background:#fff;cursor:pointer}
+button:hover{background:#f1f5f8}
+button.main{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+button.main:hover{background:#0f2c4a}
+button.danger{color:var(--red);border-color:var(--red)}
+button.link{border:0;background:none;padding:4px 8px;color:var(--navy);text-decoration:underline;min-height:36px}
+:focus-visible{outline:3px solid #2f7fd0;outline-offset:2px}
+nav{position:sticky;top:0;height:100vh;background:var(--navy);color:#fff;padding:24px 14px;display:flex;flex-direction:column;gap:4px}
+nav strong{font-size:22px;padding:0 12px 18px;overflow-wrap:anywhere}
+nav button{background:none;border:0;color:#fff;text-align:left;padding:10px 12px}
+nav .help{margin-top:auto}
+nav button:hover{background:#ffffff1c}
+nav button[aria-current=page]{background:#fff;color:var(--navy);font-weight:600}
+nav :focus-visible{outline-color:#fff}
+#timer{position:sticky;top:0;z-index:2;background:var(--run);padding:14px 32px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+#timer[hidden]{display:none}
+#timer.paused{background:#d9dee3}
+#timer b{font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+#timer span{flex:1 1 200px;overflow-wrap:anywhere}
+main{padding:28px 32px 60px;max-width:1080px}
+h1{font-size:32px;line-height:1.15;margin:0;overflow-wrap:anywhere}
+h2{font-size:21px;margin:0 0 10px}
+p{margin:6px 0 14px;max-width:68ch}
+.soft{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.head{justify-content:space-between;margin-bottom:22px}
+select{border:1px solid #9aa7b2;border-radius:6px;background:#fff;padding:8px 10px;min-height:44px;max-width:100%}
+td .link{min-height:0}
+li{margin:3px 0}
+.firms{list-style:none;margin:0;padding:0;background:#fff;border-radius:8px;border:1px solid var(--line)}
+.firms li{display:grid;grid-template-columns:minmax(0,1fr) 110px 170px;gap:18px;align-items:center;margin:0;padding:10px 18px;border-top:1px solid var(--line)}
+.firms li[hidden]{display:none}
+.firms li.on{background:#fff3c4}
+.firms li button.go{color:var(--navy);border-color:var(--navy);font-weight:600}
+.firms li button.go::before{content:"";display:inline-block;border:6px solid transparent;border-left:10px solid;border-right:0;margin-right:9px}
+.firms li button.go:hover{background:var(--navy);color:#fff}
+.live{font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) 110px 170px;gap:18px;padding:0 19px 6px;color:var(--soft);font-size:15px}
+.figs{display:flex;flex-wrap:wrap;gap:10px 44px;margin:0 0 22px}
+.figs div{color:var(--soft);font-size:15px}.figs b{display:block;color:var(--ink);font-size:30px;line-height:1.2;font-variant-numeric:tabular-nums}
+.figs i,th i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px}
+.stack{display:flex;height:18px;min-width:120px;margin-top:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.stack i{display:block;height:100%}
+.figs i,th i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 18px}.chips button{min-height:36px;padding:4px 13px;border-radius:18px;font-size:15px;background:#eef2f5;border-color:#c3ccd4}
+.big{font-size:34px;font-weight:700;line-height:1.2;margin:2px 0 14px}
+tr.new td:not(.act){background:#fff3c4}tr.new{scroll-margin:100px 0 90px}
+.panel label{max-width:640px}
+.firms li:first-child{border-top:0}
+.firms .open{border:0;background:none;padding:6px 0;text-align:left;font-size:19px;font-weight:600;color:var(--navy);overflow-wrap:anywhere}
+.firms .open:hover{text-decoration:underline}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.panel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:22px 24px;margin-bottom:20px}
+.warn{background:#fff3c4;border:1px solid #d9b430;border-radius:8px;padding:12px 18px;margin-bottom:20px}
+.warn.bad{background:#fde4e1;border-color:var(--red)}
+.bar{margin:0 0 16px;justify-content:space-between}
+.month{min-width:150px;text-align:center;font-weight:600;font-size:19px}
+.paper{background:#fff;border:1px solid var(--line);box-shadow:0 2px 10px #14202b1f;padding:30px 34px}
+.top{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;margin-bottom:16px}
+.top img{max-height:70px;max-width:240px}
+.co{font-size:24px;font-weight:700}
+.addr{white-space:pre-line;overflow-wrap:anywhere}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;margin:10px 0 20px}
+.meta dt{color:var(--soft);font-size:15px}.meta dd{margin:0;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;padding:1px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{border:1px solid #8d99a4;padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#eef2f5;font-weight:600}
+td.who{white-space:nowrap}
+td.date{white-space:nowrap}
+td.task{overflow-wrap:anywhere;min-width:130px}
+tfoot td{font-weight:700;background:#eef2f5}
+.sheet,.sheet>*,.sheet>*>tr,.sheet>*>tr>td{display:block;border:0;padding:0;background:none;font-size:inherit;font-weight:inherit}
+.sheet>thead,.sheet>tfoot{display:none}
+.sheet table td.act{position:sticky;right:0;background:#fff;border:0;background:none;white-space:nowrap;padding:2px 0 2px 8px}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:80px;break-inside:avoid}
+.sign div{border-top:1px solid var(--ink);padding-top:6px;font-size:14px}
+.tour{width:min(720px,calc(100vw - 24px));padding:0;overflow:hidden}
+.tour .pic{background:var(--desk);height:230px;padding:0 44px;display:grid;align-content:center;overflow:hidden;font-size:15px}
+.tour .txt{padding:22px 30px 24px}.tour h2{font-size:26px;line-height:1.2}.tour .txt p{min-height:78px;margin-bottom:10px}
+.tour .foot{justify-content:space-between}
+.tour .card{background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px #14202b1f}
+.tour .ln{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 16px;border-top:1px solid var(--line)}.tour .ln:first-child{border-top:0}
+.tour .fake{border:1px solid var(--navy);border-radius:6px;padding:5px 12px;color:var(--navy);font-weight:600;background:#fff;white-space:nowrap}
+.tour .fake.dark{background:var(--navy);color:#fff}
+.tour .hot{outline:4px solid var(--run);outline-offset:2px}
+.tour table{font-size:14px}.tour td,.tour th{padding:5px 9px}
+.dots{display:flex;gap:7px;align-items:center}.dots i{width:9px;height:9px;border-radius:50%;background:#c3ccd4}.dots i.on{background:var(--navy)}
+@media(max-width:600px){.tour .pic{padding:0 14px;height:200px;font-size:13px}.tour .txt{padding:18px 16px}.tour table{font-size:12px}.tour .hide{display:none}}
+dialog{border:0;border-radius:10px;padding:26px 28px;width:min(540px,calc(100vw - 24px));color:var(--ink);box-shadow:0 12px 50px #0006}
+dialog::backdrop{background:#0b1b2b99}
+label{display:block;margin:0 0 14px;font-weight:600}
+label input,label select,label textarea{display:block;width:100%;margin-top:4px;font-weight:400;min-height:44px;padding:8px 10px;border:1px solid #8d99a4;border-radius:6px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 14px}
+fieldset{border:0;padding:0;margin:0 0 14px}
+fieldset label{display:inline-flex;gap:8px;align-items:center;font-weight:400;margin:0 18px 0 0;min-height:36px}
+fieldset input{width:20px;height:20px;min-height:0;margin:0}
+.err{color:var(--red);font-weight:600;margin:0 0 10px}
+.err:empty{display:none}
+.foot{margin-top:8px}
+.list{list-style:none;padding:0;margin:0 0 14px}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}
+#toast{width:max-content;position:fixed;right:24px;bottom:24px;z-index:3;background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px)}
+#toast[hidden]{display:none}
+#toast button{background:none;border-color:#fff;color:#fff}
+@media screen and (max-width:1200px){.paper{padding:26px 22px}.scroll table{font-size:15px}.scroll th,.scroll td{padding:6px 7px}td.task{min-width:110px}td.act .link{padding:0 4px}}
+@media(max-width:800px){body{display:block}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}nav button{padding:8px 10px}nav .help{margin:0}nav strong{width:100%;padding:4px 10px}main,#timer{padding-left:16px;padding-right:16px}.paper{padding:22px 16px}.cap{display:none}.firms li{grid-template-columns:minmax(0,1fr) auto}.firms li>:last-child{grid-column:1/-1}#toast{right:12px;bottom:12px}}
+@page{size:A4;margin:0}
+@media print{
+ body{display:block;background:#fff;font-size:11pt}
+ nav,#timer,#toast,.noprint,.act{display:none!important}
+ main{padding:0;max-width:none}
+ .paper .meta{margin-bottom:18px}
+ .paper{border:0;box-shadow:none;padding:0}
+ table{font-size:10pt}
+ .scroll{overflow:visible}
+ th,tfoot td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .sheet{display:table}.sheet>tbody{display:table-row-group}.sheet>*>tr{display:table-row}
+ .sheet>thead{display:table-header-group}.sheet>tfoot{display:table-footer-group}
+ .sheet>*>tr>td{display:table-cell;padding:0 14mm;font-size:11pt}
+ .sheet>thead>tr>td,.sheet>tfoot>tr>td{height:14mm}
+ .scroll thead{display:table-header-group}.scroll tfoot{display:table-row-group}.scroll tr{break-inside:avoid}
+ tr.new td:not(.act){background:none!important}
+ button.link{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<nav aria-label="Hauptmenü"></nav>
+<div><div id="timer" hidden></div><main></main></div>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+'use strict';
+const KEY='concap.stundenzettel.v1', BEAT=KEY+'.beat';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+const dayOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const monthName=m=>new Date(+m.slice(0,4),+m.slice(5,7)-1,1).toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+const dateText=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}).replace('.,',',')};
+const toMin=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+const byName=(a,b)=>a.name.localeCompare(b.name,'de');
+
+const fresh=()=>({version:1,company:{name:'Concap',address:'',logo:''},format:'dez',
+  people:[{id:'ich',name:'',owner:true}],firms:[],entries:[],timer:null,
+  tasks:['Belege buchen','Lohnabrechnung','Offene Posten prüfen','Abstimmung','Telefonat'],created:Date.now(),lastBackup:0});
+let store=true, broken=false, S;
+const load=()=>{try{const r=localStorage.getItem(KEY);return r?{...fresh(),...JSON.parse(r)}:fresh()}catch{try{const raw=localStorage.getItem(KEY);if(raw){localStorage.setItem(KEY+'.defekt-'+Date.now(),raw);broken=true}}catch{}return fresh()}};
+S=load();
+let autoT;
+/* Windows-Programm: kurz nach jeder Änderung automatisch sichern, nie einen leeren Stand */
+const auto=()=>{if(!window.desktop||!(S.firms.length||S.entries.length))return;clearTimeout(autoT);autoT=setTimeout(()=>desktop.autosave(JSON.stringify(S,null,1)),800)};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));store=true;auto();return true}catch{store=false;toast('Achtung: Die Daten konnten nicht gespeichert werden.');return false}};
+save();
+const beat=()=>{try{localStorage.setItem(BEAT,String(Date.now()))}catch{}};
+
+let view={page:'firms',firm:null,month:dayOf(new Date()).slice(0,7),person:'',span:'month'};
+const firm=id=>S.firms.find(f=>f.id===id);
+const person=id=>S.people.find(p=>p.id===id);
+const pname=p=>p?(p.name||'Ich'):'?';
+const hm=m=>Math.floor(m/60)+':'+pad(m%60);
+const dez=m=>(m/60).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const hrs=m=>S.format==='hm'?hm(m):dez(m);
+const sum=a=>a.reduce((n,e)=>n+e.minutes,0);
+
+/* ---------- Meldungen und Dialoge ---------- */
+let toastT;
+function toast(text,undo){
+  const t=$('#toast');t.innerHTML=`<span>${esc(text)}</span>`;
+  if(undo){const b=document.createElement('button');b.textContent='Rückgängig';b.onclick=()=>{t.hidden=true;undo()};t.append(b)}
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,undo?10000:5000);
+}
+/* buttons: [{text, cls, run(form, dialog)}]; run gibt einen Fehlertext zurück oder nichts */
+function ask(title,body,buttons,{lock=false,ready}={}){
+  const d=document.createElement('dialog');
+  d.innerHTML=`<form novalidate><h2>${esc(title)}</h2>${body}<p class="err" role="alert"></p><div class="row foot">${buttons.map((b,i)=>`<button type="${i?'button':'submit'}" class="${b.cls||''}" data-i="${i}">${esc(b.text)}</button>`).join('')}</div></form>`;
+  const f=$('form',d);
+  const go=i=>{const e=buttons[i].run?.(f,d);if(typeof e==='string'){$('.err',d).textContent=e;return}d.close()};
+  f.onsubmit=e=>{e.preventDefault();go(0)};
+  d.addEventListener('click',e=>{const c=e.target.closest('[data-task]');if(c)$('input[list]',d).value=c.dataset.task;const b=e.target.closest('[data-i]');if(b&&b.type==='button')go(+b.dataset.i)});
+  d.addEventListener('cancel',e=>{if(lock)e.preventDefault()});
+  d.addEventListener('close',()=>d.remove());
+  document.body.append(d);ready?.(f,d);d.showModal();return d;
+}
+const NO={text:'Abbrechen'};
+
+/* ---------- Timer ----------
+   S.timer = {firm, segs:[[start,ende|null],...]}. Ein offenes letztes Stück heißt: läuft. */
+const running=()=>S.timer&&S.timer.segs.at(-1)[1]===null;
+const worked=()=>S.timer.segs.reduce((n,[a,b])=>n+((b??Date.now())-a),0);
+const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s/60)%60)}:${pad(s%60)}`};
+let lastTick=Date.now(), asking=false, frozen=!!document.wasDiscarded, release=null;
+document.addEventListener('freeze',()=>{frozen=true});
+/* Solange der Timer läuft, hält eine Sperre den Browser davon ab, das Fenster einzuschläfern */
+function awake(){
+  if(!navigator.locks)return;
+  if(running()&&!release)navigator.locks.request('concap-timer-'+uid(),()=>new Promise(ok=>{release=ok})).catch(()=>{});
+  else if(!running()&&release){release();release=null}
+}
+
+function startTimer(id){
+  if(S.timer){
+    if(S.timer.firm===id)return;
+    const old=firm(S.timer.firm);
+    ask('Es läuft schon ein Timer',`<p>Der Timer für <b>${esc(old?.name)}</b> ist noch an. Soll er gestoppt und eingetragen werden, bevor der Timer für <b>${esc(firm(id).name)}</b> startet?</p><label>Tätigkeit bei ${esc(old?.name)}<input id="w-task" list="tasks" autocomplete="off"></label>${taskList()}`,
+      [{text:'Stoppen, eintragen und neu starten',cls:'main',run(f){book(drafts(S.timer),$('#w-task',f).value.trim());begin(id)}},NO]);
+    return;
+  }
+  begin(id);
+}
+function begin(id){S.timer={firm:id,segs:[[Date.now(),null]]};lastTick=Date.now();beat();save();render()}
+function pauseTimer(){if(running()){S.timer.segs.at(-1)[1]=Date.now();save();render()}}
+function resumeTimer(){if(S.timer&&!running()){S.timer.segs.push([Date.now(),null]);lastTick=Date.now();beat();save();render()}}
+
+/* Macht aus den Zeitstücken je Kalendertag einen Eintrag */
+function drafts(t){
+  const days=new Map();
+  for(const [a,b0] of t.segs){
+    let s=a;const b=b0??Date.now();
+    while(s<b){const d=new Date(s),mid=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime(),e=Math.min(b,mid),k=dayOf(d);
+      if(!days.has(k))days.set(k,[]);days.get(k).push([s,e,e===mid]);s=e}
+  }
+  return [...days].map(([date,p])=>{
+    const a=new Date(p[0][0]),z=new Date(p.at(-1)[1]);
+    const start=a.getHours()*60+a.getMinutes();
+    let end=p.at(-1)[2]?1440:z.getHours()*60+z.getMinutes(), gaps=0;
+    for(let i=1;i<p.length;i++)gaps+=p[i][0]-p[i-1][1];
+    if(end<=start)end=start+1;
+    const pause=Math.min(Math.round(gaps/60000),end-start-1);
+    const t=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
+    return {date,start:t(start),end:t(end),pause,minutes:end-start-pause};
+  });
+}
+function book(list,task){
+  const f=S.timer.firm;
+  const ids=list.map(uid);mark(ids);
+  list.forEach((d,i)=>S.entries.push({id:ids[i],firm:f,person:S.people.find(p=>p.owner).id,task,...d}));
+  if(task&&!S.tasks.includes(task))S.tasks.push(task);
+  S.timer=null;save();
+}
+let fresh_=new Set(), freshT;
+const mark=ids=>{fresh_=new Set(ids);clearTimeout(freshT);freshT=setTimeout(()=>{fresh_.clear();document.querySelectorAll('tr.new').forEach(x=>x.classList.remove('new'))},8000)};
+const showNew=()=>{const x=$('tr.new');if(x)x.scrollIntoView({block:'nearest'})};
+const taskList=()=>`<div class="chips">${S.tasks.slice(0,8).map(t=>`<button type="button" data-task="${esc(t)}">${esc(t)}</button>`).join('')}</div><datalist id="tasks">${S.tasks.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`;
+function stopTimer(){
+  if(!S.timer)return;
+  const was=running();
+  if(was){S.timer.segs.at(-1)[1]=Date.now();save();render()}
+  const list=drafts(S.timer), name=firm(S.timer.firm)?.name;
+  const undo=()=>{if(!S.timer||!was||running())return;S.timer.segs.at(-1)[1]=null;lastTick=Date.now();beat();save();render()};
+  let done=false;
+  const d=ask('Zeit eintragen',`<p><b>${esc(name)}</b></p>${list.map(x=>`<p>${dateText(x.date)}, ${x.start} bis ${x.end} Uhr${x.pause?`, ${x.pause} Min. Pause`:''}</p><div class="big">${hrs(x.minutes)} Std.</div>`).join('')}
+    <label>Tätigkeit<input id="f-task" list="tasks" autocomplete="off" placeholder="z. B. Belege buchen"></label>${taskList()}`,
+    [{text:'Eintragen',cls:'main',run(f){done=true;const m=list.at(-1)?.date.slice(0,7),fid=S.timer.firm;book(list,$('#f-task',f).value.trim());view={...view,page:'firm',firm:fid,month:m||view.month,person:''};render();showNew();toast('Zeit ist im Stundenzettel eingetragen.')}},
+     {text:was?'Weiterlaufen lassen':'Zurück'},
+     {text:'Verwerfen',cls:'danger',run(){done=true;const old=S.timer;S.timer=null;save();render();toast('Zeit verworfen.',()=>{if(S.timer){toast('Es läuft schon ein neuer Timer.');return}S.timer=old;save();render()})}}]);
+  d.addEventListener('close',()=>{if(!done)undo()});
+}
+/* Programm war zu oder der Rechner hat geschlafen */
+function gapDialog(from){
+  if(asking||!running())return;asking=true;
+  const to=Date.now(),t=x=>new Date(x).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const cut=()=>{const l=S.timer.segs.at(-1);l[1]=Math.max(l[0]+1000,from)};
+  const d=ask('Der Timer war unterbrochen',`<p>Der Timer für <b>${esc(firm(S.timer.firm)?.name)}</b> war an, aber das Programm war von <b>${t(from)}</b> bis <b>${t(to)}</b> ${frozen?'vom Browser in den Hintergrund gelegt. Wenn du in der Zeit gearbeitet hast, zähle sie mit.':'zu oder der Computer im Ruhezustand.'}</p><p>Was soll mit dieser Zeit passieren?</p>`,
+    [...(o=>frozen?o.reverse():o)([{text:'Als Pause werten und weiterlaufen',run(){cut();S.timer.segs.push([Date.now(),null])}},
+     {text:'Als Arbeitszeit mitzählen',run(){}}]).map((x,i)=>({...x,cls:i?'':'main'})),
+     {text:`Timer um ${new Date(from).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr beenden`,run(){cut();setTimeout(stopTimer)}}],{lock:true});
+  d.addEventListener('close',()=>{asking=false;frozen=false;lastTick=Date.now();beat();save();render()});
+}
+let beatN=0, told=null;
+function tick(){
+  const now=Date.now();awake();
+  if(window.desktop&&told!==!!running()){told=!!running();desktop.timer(told)}
+  if(running()&&!asking){
+    if(now-lastTick>5*60000)gapDialog(lastTick);
+    else if(now-beatN>5000){beat();beatN=now}
+  }
+  if(!asking)lastTick=now;
+  if(S.timer){const b=$('#clock');if(b)b.textContent=clock(worked())}
+  document.title=S.timer?`${running()?'▶':'❚❚'} ${clock(worked()).slice(0,5)} ${firm(S.timer.firm)?.name||''}`:'Concap Stundenzettel';
+}
+
+/* ---------- Einträge ---------- */
+function parseHours(s){
+  s=s.trim();let m;
+  if(m=s.match(/^(\d{1,2}):([0-5]\d)$/))return +m[1]*60+ +m[2];
+  if(/^\d{0,2}([.,]\d{1,2})?$/.test(s)&&/\d/.test(s))return Math.round(parseFloat(s.replace(',','.'))*60);
+  return NaN;
+}
+const span=e=>{const a=Date.parse(e.date+'T00:00Z')/60000+toMin(e.start);let l=toMin(e.end)-toMin(e.start);if(l<=0)l+=1440;return [a,a+l]};
+const overlap=(x,y)=>{const [a,b]=span(x),[c,d]=span(y);return a<d&&c<b};
+function entryDialog(e,firmId){
+  const now=dayOf(new Date()), firms=S.firms.filter(f=>!f.archived||f.id===(e?.firm??firmId)).sort(byName);
+  const ppl=S.people.filter(p=>!p.archived||p.id===e?.person);
+  const x=e||{firm:firmId,person:S.people.length>1&&view.person||ppl[0].id,date:now.startsWith(view.month)||view.page!=='firm'?now:view.month+'-01',task:'',pause:0};
+  const opt=(l,v,n)=>l.map(i=>`<option value="${esc(i.id)}"${i.id===v?' selected':''}>${esc(n(i))}</option>`).join('');
+  const times=!!x.start;
+  ask(e?'Eintrag ändern':'Stunden eintragen',`
+    <div class="two"><label>Wer hat gearbeitet?<select id="e-person">${opt(ppl,x.person,pname)}</select></label>
+    <label>Datum<input id="e-date" type="date" value="${x.date}"></label></div>
+    <label>Mandant<select id="e-firm">${opt(firms,x.firm,f=>f.name)}</select></label>
+    <fieldset><label><input type="radio" name="mode" value="h"${times?'':' checked'}>Nur Stunden</label><label><input type="radio" name="mode" value="t"${times?' checked':''}>Mit Uhrzeit</label></fieldset>
+    <div id="m-h"><label>Stunden<input id="e-hours" inputmode="decimal" autocomplete="off" placeholder="z. B. 3 oder 3,5 oder 3:30" value="${e&&!times?hm(e.minutes):''}"></label></div>
+    <div id="m-t" class="three"><label>Beginn<input id="e-start" type="time" value="${x.start||''}"></label><label>Ende<input id="e-end" type="time" value="${x.end||''}"></label><label>Pause (Min.)<input id="e-pause" type="number" min="0" value="${x.pause||0}"></label></div>
+    <label>Tätigkeit<input id="e-task" list="tasks" autocomplete="off" value="${esc(x.task)}"></label>${taskList()}`,
+  [{text:e?'Speichern':'Eintragen',cls:'main',run(f){
+      const v=i=>$('#e-'+i,f).value, n={id:e?.id||uid(),firm:v('firm'),person:v('person'),date:v('date'),task:v('task').trim(),pause:0};
+      if(!/^20\d\d-\d\d-\d\d$/.test(n.date))return 'Bitte ein gültiges Datum eingeben.';
+      if(f.elements.mode.value==='h'){
+        n.minutes=parseHours(v('hours'));
+        if(!(n.minutes>0&&n.minutes<=1440))return 'Bitte die Stunden eingeben, zum Beispiel 3 oder 3,5 oder 3:30.';
+      }else{
+        if(!v('start')||!v('end'))return 'Bitte Beginn und Ende eingeben.';
+        n.start=v('start').slice(0,5);n.end=v('end').slice(0,5);n.pause=Math.round(+v('pause')||0);
+        if(n.start===n.end)return 'Beginn und Ende sind gleich.';
+        let len=toMin(n.end)-toMin(n.start);
+        if(len<0){if(len+1440>960)return 'Das Ende liegt vor dem Beginn. Bitte prüfen.';len+=1440}
+        n.minutes=len-n.pause;
+        if(n.pause<0||n.minutes<=0)return 'Die Pause passt nicht zur Arbeitszeit.';
+      }
+      const clash=n.start&&S.entries.find(q=>q.id!==n.id&&q.person===n.person&&q.start&&overlap(q,n));
+      const i=S.entries.findIndex(q=>q.id===n.id);i<0?S.entries.push(n):S.entries[i]=n;
+      if(n.task&&!S.tasks.includes(n.task))S.tasks.push(n.task);
+      save();if(view.page==='firm'){view.firm=n.firm;view.month=n.date.slice(0,7);if(view.person&&view.person!==n.person)view.person=''}
+      mark([n.id]);render();showNew();toast(clash?`Eingetragen. Achtung: Die Zeit überschneidet sich mit ${clash.start} bis ${clash.end} Uhr bei ${firm(clash.firm).name}.`:e?'Eintrag geändert.':`${hm(n.minutes)} Std. für ${firm(n.firm).name} eingetragen.`);
+    }},NO,...(e?[{text:'Löschen',cls:'danger',run(){delEntry(e.id)}}]:[])],{ready(f){
+      const sw=()=>{const h=f.elements.mode.value==='h';$('#m-h',f).hidden=!h;$('#m-t',f).style.display=h?'none':''};
+      f.addEventListener('change',ev=>{if(ev.target.name==='mode')sw()});sw();
+    }});
+}
+function delEntry(id){
+  const e=S.entries.find(q=>q.id===id);S.entries=S.entries.filter(q=>q.id!==id);save();render();
+  toast('Eintrag gelöscht.',()=>{S.entries.push(e);save();render()});
+}
+
+/* ---------- Mandanten und Mitarbeiter ---------- */
+function firmDialog(f0){
+  const used=f0&&(S.entries.some(e=>e.firm===f0.id)||S.timer?.firm===f0.id);
+  const b=[{text:'Speichern',cls:'main',run(f){
+    const name=$('#c-name',f).value.trim(),address=$('#c-addr',f).value.trim();
+    if(!name)return 'Bitte einen Namen eingeben.';
+    if(S.firms.some(q=>q.id!==f0?.id&&q.name.toLowerCase()===name.toLowerCase()))return 'Diesen Mandanten gibt es schon (vielleicht im Archiv).';
+    if(f0)Object.assign(firm(f0.id),{name,address});else{const n={id:uid(),name,address};S.firms.push(n)}
+    save();render();
+  }},NO];
+  if(f0&&S.timer?.firm!==f0.id)b.push(used
+    ?{text:f0.archived?'Aus dem Archiv holen':'Archivieren',run(){const q=firm(f0.id);q.archived=!q.archived;save();view.page='firms';render();toast(q.archived?'Mandant archiviert. Die Stunden bleiben erhalten.':'Mandant ist wieder aktiv.')}}
+    :{text:'Löschen',cls:'danger',run(){S.firms=S.firms.filter(q=>q.id!==f0.id);save();view.page='firms';render();toast('Mandant gelöscht.',()=>{S.firms.push(f0);save();render()})}});
+  ask(f0?'Mandant bearbeiten':'Neuer Mandant',`<label>Name der Firma<input id="c-name" value="${esc(f0?.name)}" autocomplete="off"></label><label>Anschrift (steht auf dem Stundenzettel)<textarea id="c-addr" rows="3">${esc(f0?.address)}</textarea></label>`,b);
+}
+function personDialog(p0){
+  const b=[{text:'Speichern',cls:'main',run(f){
+    const name=$('#p-name',f).value.trim();if(!name)return 'Bitte einen Namen eingeben.';
+    if(S.people.some(p=>p.id!==p0?.id&&p.name.toLowerCase()===name.toLowerCase()))return 'Diesen Namen gibt es schon.';
+    if(p0)person(p0.id).name=name;else S.people.push({id:uid(),name});save();render()}},NO];
+  if(p0&&!p0.owner){const used=S.entries.some(e=>e.person===p0.id);
+    b.push({text:p0.archived?'Wieder aktivieren':used?'Nicht mehr aktiv':'Löschen',cls:used?'':'danger',run(){if(used||p0.archived)person(p0.id).archived=!p0.archived;else S.people=S.people.filter(p=>p.id!==p0.id);save();render()}})}
+  ask(p0?'Name ändern':'Neuer Mitarbeiter',`<label>Name<input id="p-name" value="${esc(p0?.name)}" autocomplete="off"></label>`,b);
+}
+
+/* ---------- Sicherung ---------- */
+async function backup(){
+  if(window.desktop){const a=await desktop.saveBackup(JSON.stringify({...S,lastBackup:Date.now()},null,1));if(a==='ok'){S.lastBackup=Date.now();save();render();toast('Sicherung gespeichert.')}else if(a)toast('Die Sicherung konnte hier nicht gespeichert werden.');return}
+  S.lastBackup=Date.now();save();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+  a.download=`Concap-Sicherung-${dayOf(new Date())}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  render();toast('Die Sicherung liegt im Ordner „Downloads“.');
+}
+async function restore(file){
+  let d;try{d=JSON.parse(await file.text())}catch{}
+  const id=x=>typeof x==='string'&&/^[a-z0-9]+$/.test(x),tm=x=>x===undefined||/^\d\d:\d\d$/.test(x);
+  const ok=d&&d.version===1&&[d.firms,d.entries,d.people,d.tasks].every(Array.isArray)&&d.people.some(p=>p.owner)&&[...d.firms,...d.people].every(x=>x&&id(x.id)&&typeof x.name==='string')&&d.entries.every(e=>id(e.id)&&tm(e.start)&&tm(e.end)&&Number.isFinite(e.pause)&&Number.isFinite(e.minutes)&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&d.firms.some(f=>f.id===e.firm)&&d.people.some(p=>p.id===e.person));
+  if(!ok){toast('Diese Datei ist keine gültige Sicherung.');return}
+  ask('Sicherung einlesen?',`<p>In der Sicherung sind ${d.firms.length} Mandanten und ${d.entries.length} Einträge. Sie <b>ersetzt</b> alles, was jetzt im Programm steht (${S.firms.length} Mandanten, ${S.entries.length} Einträge).</p>`,
+    [{text:'Ersetzen',cls:'danger',run(){S={...fresh(),...d,timer:null,tutorial:true};broken=false;save();view.page='firms';render();toast('Sicherung eingelesen.')}},NO]);
+}
+function setLogo(file){
+  const im=new Image(),u=URL.createObjectURL(file);
+  im.onerror=()=>toast('Dieses Bild kann nicht gelesen werden.');
+  im.onload=()=>{const k=Math.min(1,600/im.width,300/im.height),c=document.createElement('canvas');c.width=Math.max(1,im.width*k);c.height=Math.max(1,im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.company.logo=c.toDataURL('image/png');URL.revokeObjectURL(u);save();render()};
+  im.src=u;
+}
+
+/* ---------- Ansichten ---------- */
+const OPEN='<table class="sheet" role="presentation"><thead><tr><td></td></tr></thead><tbody><tr><td>',CLOSE='</td></tr></tbody><tfoot><tr><td></td></tr></tfoot></table>';
+const letterhead=()=>`<div class="top"><div><div class="co">${esc(S.company.name)}</div><div class="addr">${esc(S.company.address)}</div></div>${S.company.logo?`<img src="${esc(S.company.logo)}" alt="Logo">`:''}</div>`;
+const COL=['#173a5e','#e0862f','#4a9b8e','#a64d79','#7a8793','#c9b037'];
+const pages={
+  firms(){
+    const m=dayOf(new Date()).slice(0,7),act=S.firms.filter(f=>!f.archived).sort(byName),old=S.firms.filter(f=>f.archived).sort(byName);
+    const me=S.people.find(p=>p.owner);
+    return `<div class="row head"><h1>Mandanten</h1><div class="row"><button data-a="newFirm">Neuer Mandant</button>${act.length?'<button data-a="newEntry">Stunden eintragen</button>':''}</div></div>
+    ${me.name?'':`<div class="warn row"><span>Trage zuerst deinen Namen ein, damit er auf dem Stundenzettel steht.</span><button data-a="editPerson" data-id="${me.id}">Namen eintragen</button></div>`}
+    ${act.length?`<div class="figs"><div><b>${hrs(sum(S.entries.filter(e=>e.date===dayOf(new Date()))))}</b>Std. heute eingetragen</div><div><b>${hrs(sum(S.entries.filter(e=>e.date.startsWith(m))))}</b>Std. im ${monthName(m).split(' ')[0]} eingetragen</div></div>
+      ${act.length>8?'<label style="max-width:340px">Mandant suchen<input id="find" type="search" autocomplete="off"></label>':''}
+      <div class="cap"><span>Mandant</span><span class="num">Std. im ${new Date().toLocaleDateString('de-DE',{month:'short'})}</span><span></span></div>
+      <ul class="firms">${act.map(f=>{const h=sum(S.entries.filter(e=>e.firm===f.id&&e.date.startsWith(m))),on=S.timer?.firm===f.id;return `<li${on?' class="on"':''}><button class="open" data-a="open" data-id="${f.id}">${esc(f.name)}</button><span class="num">${h?hrs(h):'<span class="soft">–</span>'}</span>${on?`<span class="live">${running()?'Timer läuft':'Pause'}</span>`:`<button class="go" data-a="start" data-id="${f.id}">Timer starten</button>`}</li>`}).join('')}</ul>`
+      :`<div class="panel"><h2>Noch kein Mandant angelegt</h2><ol><li>Lege die erste Firma an, für die du arbeitest.</li><li>Drücke dort „Timer starten“, wenn du anfängst, und „Stopp“, wenn du fertig bist.</li><li>Am Monatsende druckst du den fertigen Stundenzettel aus.</li></ol><button class="main" data-a="newFirm">Ersten Mandanten anlegen</button></div>`}
+    ${old.length?`<details style="margin-top:20px"><summary>Archiv (${old.length})</summary><ul class="firms" style="margin-top:10px">${old.map(f=>`<li><button class="open" data-a="open" data-id="${f.id}">${esc(f.name)}</button></li>`).join('')}</ul></details>`:''}`;
+  },
+  firm(){
+    const f=firm(view.firm);if(!f){view.page='firms';return pages.firms()}
+    const all=S.entries.filter(e=>e.firm===f.id&&e.date.startsWith(view.month)).sort((a,b)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99')));
+    const ids=S.people.filter(p=>S.entries.some(e=>e.firm===f.id&&e.person===p.id)||p.id===view.person);
+    const l=all.filter(e=>!view.person||e.person===view.person), who=S.people.filter(p=>l.some(e=>e.person===p.id)), many=who.length>1, tot=sum(l);
+    return `<div class="noprint"><div class="row head"><h1>${esc(f.name)}</h1><div class="row">${f.archived?'<span class="soft">Archiviert</span>':`${S.timer?.firm===f.id?'':`<button class="main" data-a="start" data-id="${f.id}">Timer starten</button>`}<button data-a="newEntry" data-id="${f.id}">Stunden eintragen</button>`}<button class="link" data-a="editFirm" data-id="${f.id}">Bearbeiten</button></div></div>
+    <div class="row bar"><div class="row"><button data-a="prev" aria-label="Voriger Monat">‹</button><span class="month">${monthName(view.month)}</span><button data-a="next" aria-label="Nächster Monat">›</button>${view.month===dayOf(new Date()).slice(0,7)?'':'<button class="link" data-a="today">Aktueller Monat</button>'}</div>
+    ${ids.length>1||view.person?`<select id="who" aria-label="Wer"><option value="">Alle Personen</option>${ids.map(p=>`<option value="${p.id}"${p.id===view.person?' selected':''}>Nur ${esc(pname(p))}</option>`).join('')}</select>`:''}
+    ${window.desktop?'<div class="row"><button data-a="pdf">Als PDF speichern</button><button data-a="print">Drucken</button></div>':'<button data-a="print">Drucken / PDF</button>'}</div></div>
+    <section class="paper" aria-label="Stundenzettel">${OPEN}${letterhead()}<h2 style="font-size:26px">Stundenzettel ${monthName(view.month)}</h2>
+    <dl class="meta"><div><dt>Auftraggeber</dt><dd><b>${esc(f.name)}</b><div class="addr">${esc(f.address)}</div></dd></div><div><dt>Bearbeitet von</dt><dd>${esc((who.length?who:[S.people[0]]).map(p=>p.name||S.company.name).join(', '))}</dd></div></dl>
+    <div class="scroll"><table><thead><tr><th>Datum</th>${many?'<th>Wer</th>':''}<th>Beginn</th><th>Ende</th><th>Pause (Min.)</th><th>Stunden</th><th>Tätigkeit</th><td class="act"></td></tr></thead><tbody>
+    ${l.map(e=>`<tr${fresh_.has(e.id)?' class="new"':''}><td class="date">${dateText(e.date)}</td>${many?`<td class="who">${esc(pname(person(e.person)))}</td>`:''}<td>${e.start||''}</td><td>${e.end||''}</td><td class="num">${e.start?e.pause:''}</td><td class="num">${hrs(e.minutes)}</td><td class="task">${esc(e.task)}</td><td class="act"><button class="link" data-a="editEntry" data-id="${e.id}">Ändern</button></td></tr>`).join('')||`<tr><td colspan="${many?7:6}" class="soft">In diesem Monat ist noch nichts eingetragen.</td></tr>`}
+    </tbody><tfoot><tr><td colspan="${many?5:4}">Summe</td><td class="num">${hrs(tot)}</td><td>${S.format==='hm'?dez(tot)+' Stunden dezimal':hm(tot)+' Std.'}</td></tr></tfoot></table></div>
+    <div class="sign"><div>Datum, Unterschrift ${esc(S.company.name)}</div><div>Datum, Unterschrift Auftraggeber</div></div>${CLOSE}</section>`;
+  },
+  sum(){
+    const y=view.span==='year',k=y?view.month.slice(0,4):view.month,l=S.entries.filter(e=>e.date.startsWith(k));
+    const c=(f,p)=>sum(l.filter(e=>(!f||e.firm===f.id)&&(!p||e.person===p.id)));
+    const fs=S.firms.filter(f=>l.some(e=>e.firm===f.id)).sort((a,b)=>c(b)-c(a)||byName(a,b)),ps=S.people.filter(p=>!p.archived||l.some(e=>e.person===p.id));
+    const max=Math.max(1,...fs.map(f=>c(f))),col=p=>COL[S.people.indexOf(p)%COL.length],many=ps.length>1;
+    return `<div class="noprint"><div class="row head"><h1>Zusammenfassung</h1>${window.desktop?'<div class="row"><button data-a="pdf">Als PDF speichern</button><button data-a="print">Drucken</button></div>':'<button data-a="print">Drucken / PDF</button>'}</div>
+    <div class="row bar"><div class="row"><button data-a="prev" aria-label="Zurück">‹</button><span class="month">${y?k:monthName(k)}</span><button data-a="next" aria-label="Weiter">›</button></div>
+    <select id="span" aria-label="Zeitraum"><option value="month">Pro Monat</option><option value="year"${y?' selected':''}>Ganzes Jahr</option></select></div></div>
+    <section class="paper">${OPEN}<h2 style="font-size:26px">Wer hat wie viel gearbeitet? ${y?k:monthName(k)}</h2><p class="soft">Nur für dich, nicht für den Mandanten.</p>
+    ${fs.length?`<div class="figs"><div><b>${hrs(c())}</b>Stunden gesamt</div>${many?ps.map(p=>`<div><b>${hrs(c(0,p))}</b><i style="background:${col(p)}"></i>${esc(pname(p))}</div>`).join(''):''}</div><div class="scroll"><table><thead><tr><th>Mandant</th>${ps.map(p=>`<th class="num"><i style="background:${col(p)}"></i>${esc(pname(p))}</th>`).join('')}${many?'<th class="num">Gesamt</th>':''}<th style="width:30%">Vergleich</th></tr></thead><tbody>${fs.map(f=>`<tr><td><button class="link" style="padding:0;text-align:left" data-a="open" data-id="${f.id}">${esc(f.name)}</button></td>${ps.map(p=>`<td class="num">${c(f,p)?hrs(c(f,p)):'–'}</td>`).join('')}${many?`<td class="num"><b>${hrs(c(f))}</b></td>`:''}<td><div class="stack">${ps.map(p=>`<i style="width:${c(f,p)/max*100}%;background:${col(p)}"></i>`).join('')}</div></td></tr>`).join('')}</tbody><tfoot><tr><td>Gesamt</td>${ps.map(p=>`<td class="num">${hrs(c(0,p))}</td>`).join('')}${many?`<td class="num">${hrs(c())}</td>`:''}<td></td></tr></tfoot></table></div>`:'<p>In diesem Zeitraum ist noch nichts eingetragen.</p>'}${CLOSE}</section>`;
+  },
+  set(){
+    return `<div class="row head"><h1>Einstellungen</h1><span class="soft">Änderungen werden automatisch gespeichert.</span></div>
+    <section class="panel"><h2>Deine Firma</h2><label>Name<input id="s-name" value="${esc(S.company.name)}"></label><label>Anschrift<textarea id="s-addr" rows="3">${esc(S.company.address)}</textarea></label>
+    <p style="margin-bottom:6px"><b>Logo</b> <span class="soft">(steht oben rechts auf dem Stundenzettel)</span></p><input id="s-logo" type="file" accept="image/*" hidden><div class="row"><button data-a="pickLogo">${S.company.logo?'Anderes Logo wählen':'Logo auswählen'}</button>${S.company.logo?`<img src="${esc(S.company.logo)}" alt="Aktuelles Logo" style="max-height:60px;max-width:200px"><button data-a="noLogo">Logo entfernen</button>`:''}</div></section>
+    <section class="panel"><h2>Du und deine Mitarbeiter</h2><ul class="list">${S.people.map(p=>`<li><span>${esc(pname(p))}${p.owner?' <span class="soft">(du, für den Timer)</span>':p.archived?' <span class="soft">(nicht mehr aktiv)</span>':''}</span><button class="link" data-a="editPerson" data-id="${p.id}">Ändern</button></li>`).join('')}</ul><button data-a="newPerson">Mitarbeiter hinzufügen</button></section>
+    <section class="panel"><h2>Tätigkeiten</h2><label>Vorschläge beim Eintragen, eine pro Zeile<textarea id="s-tasks" rows="6">${esc(S.tasks.join('\n'))}</textarea></label></section>
+    <section class="panel"><h2>Anzeige</h2><label>Stunden anzeigen als<select id="s-format"><option value="dez">Dezimalzahl, z. B. 2,75</option><option value="hm"${S.format==='hm'?' selected':''}>Stunden und Minuten, z. B. 2:45</option></select></label></section>
+    <section class="panel"><h2>Datensicherung</h2><p>Alle Daten liegen nur auf diesem Computer. ${window.desktop?'Das Programm sichert sie dort jeden Tag automatisch. Falls der Computer kaputtgeht, speichere ab und zu selbst eine Sicherung auf einem USB-Stick.':'Speichere regelmäßig eine Sicherung, am besten auch auf einem USB-Stick. Wichtig: Wenn du in Edge die Websitedaten löschst, sind auch die Stunden hier weg.'} ${S.lastBackup?'Letzte Sicherung: '+new Date(S.lastBackup).toLocaleDateString('de-DE')+'.':'Du hast noch keine eigene Sicherung gespeichert.'}</p><div class="row"><button class="main" data-a="backup">Sicherung speichern</button><button data-a="pick">Sicherung einlesen</button>${window.desktop?'<button class="link" data-a="openBackups">Automatische Sicherungen öffnen</button>':''}<input id="s-file" type="file" accept=".json,application/json" hidden></div></section>`;
+  }
+};
+/* ---------- Anleitung ---------- */
+const TOUR=[
+ ['Willkommen','Mit diesem Programm erfasst du deine Arbeitszeit für jeden Mandanten und bekommst fertige Stundenzettel. Die Anleitung dauert etwa eine Minute. Wie heißt du?',
+  ()=>`<div style="text-align:center"><div style="font-size:44px;font-weight:700;color:var(--navy);line-height:1.2">${esc(S.company.name)}</div><div style="font-size:21px">Stundenzettel</div></div>`],
+ ['Mandanten anlegen','Lege zuerst jede Firma an, für die du arbeitest. Mit einem Klick auf den Namen öffnest du ihren Stundenzettel.',
+  ()=>`<div class="card"><div class="ln"><b>Autohaus Beispiel</b><span class="fake">Timer starten</span></div><div class="ln"><b>Bäckerei Muster</b><span class="fake">Timer starten</span></div></div><div style="margin-top:16px;text-align:right"><span class="fake hot">Neuer Mandant</span></div>`],
+ ['Timer starten und stoppen','Drücke „Timer starten“, wenn du anfängst. Die Zeit läuft weiter, während du in anderen Programmen arbeitest. Du kannst dieses Fenster minimieren, aber nicht schließen. Mit „Stopp“ trägst du die Zeit ein.',
+  ()=>`<div class="card" style="background:var(--run)"><div class="ln"><b style="font-size:28px">01:24:36</b><span class="hide">Timer läuft für <b>Bäckerei Muster</b></span><span class="row" style="flex-wrap:nowrap"><span class="fake">Pause</span><span class="fake dark hot" style="outline-color:#fff">Stopp</span></span></div></div>`],
+ ['Stunden von Hand eintragen','Timer vergessen, oder dein Mitarbeiter hat gearbeitet? Klicke auf „Stunden eintragen“ und wähle Person, Tag, Mandant und Stunden. Mitarbeiter legst du unter „Einstellungen“ an.',
+  ()=>`<div class="card"><div class="ln"><span class="soft">Wer hat gearbeitet?</span><b>Mitarbeiter</b></div><div class="ln"><span class="soft">Datum</span><b>Montag</b></div><div class="ln"><span class="soft">Mandant</span><b>Bäckerei Muster</b></div><div class="ln"><span class="soft">Stunden</span><b class="hot" style="padding:0 10px">3</b></div></div>`],
+ ['Stundenzettel drucken',`Am Monatsende öffnest du den Mandanten und klickst auf ${window.desktop?'„Drucken“ oder „Als PDF speichern“':'„Drucken / PDF“'}. Unter „Zusammenfassung“ siehst du, wer wie viel für welchen Mandanten gearbeitet hat.`,
+  ()=>`<div class="card" style="padding:12px 16px"><div class="row" style="justify-content:space-between;margin-bottom:10px"><b>Stundenzettel Bäckerei Muster</b><span class="fake hot">Drucken</span></div><table><tr><th>Datum</th><th>Beginn</th><th>Ende</th><th>Stunden</th><th class="hide">Tätigkeit</th></tr><tr><td>Montag</td><td>08:30</td><td>11:15</td><td>${hrs(165)}</td><td class="hide">Belege buchen</td></tr><tr><td>Dienstag</td><td>13:00</td><td>16:00</td><td>${hrs(180)}</td><td class="hide">Abstimmung</td></tr></table></div>`],
+ ['Daten sichern','Deine Daten bleiben auf diesem Computer. Speichere unter „Einstellungen“ ab und zu eine Sicherung auf einem USB-Stick. Das Programm erinnert dich daran. Diese Anleitung findest du jederzeit links im Menü.',
+  ()=>`<div class="card"><div class="ln"><b>Datensicherung</b><span class="fake dark hot">Sicherung speichern</span></div></div>`]];
+function tour(){
+  const d=document.createElement('dialog');d.className='tour';let i=0;
+  const keep=()=>{const n=$('#t-name',d)?.value.trim();if(n&&!S.people.some(p=>!p.owner&&p.name.toLowerCase()===n.toLowerCase())){S.people.find(p=>p.owner).name=n;save()}};
+  const draw=()=>{const [h,t,pic]=TOUR[i],last=i===TOUR.length-1;
+    d.innerHTML=`<div class="pic" aria-hidden="true"><div>${pic()}</div></div><form class="txt"><h2 id="t-h">${h}</h2><p>${t}</p>${i?'':`<label>Dein Name<input id="t-name" autocomplete="off" value="${esc(S.people.find(p=>p.owner).name)}" placeholder="Steht später auf dem Stundenzettel"></label>`}
+      <div class="row foot"><span class="dots" role="img" aria-label="Schritt ${i+1} von ${TOUR.length}">${TOUR.map((_,k)=>`<i${k===i?' class="on"':''}></i>`).join('')}</span><span class="row">${last?'':'<button type="button" class="link" data-t="end">Überspringen</button>'}${i?'<button type="button" data-t="back">Zurück</button>':''}<button class="main">${!last?'Weiter':S.firms.length?'Fertig':'Ersten Mandanten anlegen'}</button></span></div></form>`;
+    d.setAttribute('aria-labelledby','t-h');if(d.open)(i?$('button.main',d):$('#t-name',d)).focus()};
+  d.addEventListener('submit',e=>{e.preventDefault();keep();if(i<TOUR.length-1){i++;draw()}else{const first=!S.firms.length;d.close();if(first)firmDialog()}});
+  d.addEventListener('click',e=>{const k=e.target.dataset.t;if(k==='back'){i--;draw()}if(k==='end')d.close()});
+  d.addEventListener('close',()=>{keep();S.tutorial=true;save();d.remove();render()});
+  draw();document.body.append(d);d.showModal();$('#t-name',d).focus();
+}
+function render(){
+  const ae=document.activeElement,key=ae?.id?'#'+ae.id:ae?.dataset?.a?`[data-a="${ae.dataset.a}"]`+(ae.dataset.id?`[data-id="${ae.dataset.id}"]`:''):'';
+  const page=view.page==='firm'?'firms':view.page;
+  $('nav').innerHTML=`<strong>${esc(S.company.name)}</strong>`+[['firms','Mandanten'],['sum','Zusammenfassung'],['set','Einstellungen']].map(([k,t])=>`<button data-a="go" data-id="${k}"${k===page?' aria-current="page"':''}>${t}</button>`).join('')+'<button data-a="tour" class="help">Anleitung</button>';
+  const t=$('#timer');t.hidden=!S.timer;
+  if(S.timer){t.className=running()?'':'paused';t.innerHTML=`<b id="clock">${clock(worked())}</b><span>${running()?'Timer läuft für':'Pause bei'} <button class="link" style="font-weight:700;padding:0;color:inherit;text-align:left" data-a="open" data-id="${S.timer.firm}">${esc(firm(S.timer.firm)?.name)}</button></span><div class="row">${running()?'<button data-a="pause">Pause</button>':'<button data-a="resume">Weiter</button>'}<button class="main" data-a="stop">Stopp</button></div>`}
+  const due=S.entries.length&&Date.now()-(S.lastBackup||S.created)>(window.desktop?30:14)*864e5;
+  $('main').innerHTML=(store?'':'<div class="warn bad noprint">Der Browser speichert hier keine Daten. Bitte die heruntergeladene Datei direkt in Edge oder Chrome öffnen und kein privates Fenster benutzen.</div>')
+    +(broken?'<div class="warn bad noprint">Die gespeicherten Daten konnten nicht gelesen werden. Eine Kopie davon wurde aufgehoben. Bitte unter „Einstellungen“ die letzte Sicherung einlesen.</div>':'')+(due?'<div class="warn row noprint"><span>Zeit für eine Sicherung, zum Beispiel auf einem USB-Stick.</span><button data-a="backup">Jetzt sichern</button></div>':'')+pages[view.page]();
+  if(key&&!document.querySelector('dialog[open]'))$(key)?.focus({preventScroll:true});
+}
+const shift=n=>{const y=view.page==='sum'&&view.span==='year',d=new Date(+view.month.slice(0,4)+(y?n:0),+view.month.slice(5)-1+(y?0:n),1);view.month=dayOf(d).slice(0,7);render()};
+const docName=()=>view.page==='sum'?'Zusammenfassung '+(view.span==='year'?view.month.slice(0,4):view.month):`Stundenzettel ${firm(view.firm).name} ${view.month}`.replace(/[\\/:*?"<>|]/g,'-');
+const actions={
+  openBackups(){desktop.openBackups()},
+  tour,
+  go(id){view={...view,page:id,person:''};render();scrollTo(0,0)},
+  open(id){view={...view,page:'firm',firm:id,person:'',month:view.page==='sum'&&view.span==='month'?view.month:dayOf(new Date()).slice(0,7)};render();scrollTo(0,0)},
+  newFirm(){firmDialog()},editFirm(id){firmDialog(firm(id))},start:startTimer,pause:pauseTimer,resume:resumeTimer,stop:stopTimer,
+  newEntry(id){entryDialog(null,id)},editEntry(id){entryDialog(S.entries.find(e=>e.id===id))},delEntry,
+  newPerson(){personDialog()},editPerson(id){personDialog(person(id))},today(){view.month=dayOf(new Date()).slice(0,7);render()},prev(){shift(-1)},next(){shift(1)},
+  async pdf(){const a=await desktop.pdf(docName());if(a)toast(a==='ok'?'PDF gespeichert.':'Das PDF konnte nicht gespeichert werden. Ist die Datei vielleicht noch geöffnet?')},
+  async print(){if(window.desktop){if(await desktop.print()!=='ok')toast('Drucken hat nicht geklappt. Ist ein Drucker eingerichtet?');return}
+    const o=document.title;document.title=docName();window.print();document.title=o},
+  backup,pick(){$('#s-file').click()},pickLogo(){$('#s-logo').click()},noLogo(){S.company.logo='';save();render()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)actions[b.dataset.a](b.dataset.id)});
+document.addEventListener('change',e=>{
+  const t=e.target,v=t.value;
+  if(t.id==='who'){view.person=v;render()}
+  if(t.id==='span'){view.span=v;render()}
+  if(t.id==='s-name'){S.company.name=v.trim()||'Concap';save();$('nav strong').textContent=S.company.name}
+  if(t.id==='s-addr'){S.company.address=v.trim();save()}
+  if(t.id==='s-tasks'){S.tasks=[...new Set(v.split('\n').map(x=>x.trim()).filter(Boolean))];save()}
+  if(t.id==='s-format'){S.format=v;save()}
+  if(/^s-(name|addr|tasks|format)$/.test(t.id)&&store)toast('Gespeichert.');
+  if(t.id==='s-logo'&&t.files[0])setLogo(t.files[0]);
+  if(t.id==='s-file'&&t.files[0]){restore(t.files[0]);t.value=''}
+});
+document.addEventListener('input',e=>{if(e.target.id==='find'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('main>.firms li').forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(q))}});
+/* Zweites Fenster offen: Stand übernehmen */
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){S=load();if(!document.activeElement?.matches('main input,main textarea'))render()}});
+
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+render();
+if(running()){let b=0;try{b=+localStorage.getItem(BEAT)}catch{}
+  const from=b||S.timer.segs.at(-1)[0];if(Date.now()-from>60000)gapDialog(from)}
+addEventListener('pagehide',()=>{if(running()&&!asking)beat()});
+if(!S.tutorial&&!S.timer&&!broken)tour();
+setInterval(tick,1000);document.addEventListener('visibilitychange',tick);tick();
+}
+</script>
+</body>
+</html>
